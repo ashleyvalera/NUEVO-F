@@ -114,6 +114,7 @@ import Layout from "@/layouts/Layout.astro";
     | "calendar"
     | "results"
     | "scorers"
+    | "assists"
     | "discipline"
     | "bracket";
 
@@ -176,13 +177,14 @@ import Layout from "@/layouts/Layout.astro";
     loading.textContent = "Falta el id del torneo";
   } else {
     try {
-      const [t, registrations, matches, standings, scorers, discipline] =
+      const [t, registrations, matches, standings, scorers, assists, discipline] =
         await Promise.all([
           api.getTournament(id),
           api.listRegistrations(id),
           api.listMatches(id),
           api.listStandings(id).catch(() => [] as StandingsBlock[]),
           api.listTopScorers(id).catch(() => [] as LeaderRow[]),
+          api.listTopAssists(id).catch(() => [] as LeaderRow[]),
           api.listDiscipline(id).catch(() => [] as DisciplineRow[]),
         ]);
 
@@ -215,6 +217,7 @@ import Layout from "@/layouts/Layout.astro";
           { id: "calendar", label: "Calendario" },
           { id: "results", label: "Resultados" },
           { id: "scorers", label: "Goleadores" },
+          { id: "assists", label: "Asistidores" },
           { id: "discipline", label: "Tarjetas" },
           { id: "bracket", label: "Bracket" },
         ];
@@ -609,6 +612,42 @@ import Layout from "@/layouts/Layout.astro";
         tabContent.append(ul);
       }
 
+      function renderAssists() {
+        if (assists.length === 0) {
+          const p = document.createElement("p");
+          p.className = "text-center text-sm text-slate-500";
+          p.textContent = "Aún no hay asistencias registradas.";
+          tabContent.append(p);
+          return;
+        }
+        const ul = document.createElement("ul");
+        ul.className = "divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white";
+        assists.forEach((row, idx) => {
+          const li = document.createElement("li");
+          li.className = "flex items-center gap-3 px-4 py-3 text-sm";
+          const pos = document.createElement("span");
+          pos.className = "w-6 text-center font-mono text-xs text-slate-500";
+          pos.textContent = `${idx + 1}`;
+          const player = document.createElement("div");
+          player.className = "min-w-0 flex-1";
+          const name = document.createElement("p");
+          name.className = "truncate font-medium text-slate-900";
+          name.textContent = row.player
+            ? `${row.player.firstName} ${row.player.lastName}`
+            : row.playerId;
+          const team = document.createElement("p");
+          team.className = "truncate text-xs text-slate-500";
+          team.textContent = row.team?.name ?? "";
+          player.append(name, team);
+          const assistsCount = document.createElement("span");
+          assistsCount.className = "font-mono text-sm font-semibold text-slate-900";
+          assistsCount.textContent = `${row.count} 🎯`;
+          li.append(pos, player, assistsCount);
+          ul.append(li);
+        });
+        tabContent.append(ul);
+      }
+
       function renderDiscipline() {
         if (discipline.length === 0) {
           const p = document.createElement("p");
@@ -658,6 +697,7 @@ import Layout from "@/layouts/Layout.astro";
         else if (active === "calendar") renderMatchList("calendar");
         else if (active === "results") renderMatchList("results");
         else if (active === "scorers") renderScorers();
+        else if (active === "assists") renderAssists();
         else if (active === "discipline") renderDiscipline();
         else if (active === "bracket") renderBracket();
       }
